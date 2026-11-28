@@ -4,7 +4,8 @@
 ![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet)
 ![Status](https://img.shields.io/badge/status-production-success)
 
-<img width="1462" height="734" alt="veribase" src="https://github.com/user-attachments/assets/1f42e51f-8de2-4e88-a795-a962977af27b" />
+<img width="1307" height="928" alt="888" src="https://github.com/user-attachments/assets/e02eb6a7-4207-4f28-bded-358cb4411fe3" />
+
 
 
 > **VeriBaseLogoEntegre**, Veribase API'sinden gelen eczane siparişlerini otomatik olarak **Logo Bulut ERP**'ye Satış Siparişi olarak aktaran, web tabanlı yönetim paneli + arka planda 7/24 çalışan Windows Servisi'nden oluşan bir entegrasyon çözümüdür.
