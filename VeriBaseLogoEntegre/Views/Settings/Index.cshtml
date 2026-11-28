@@ -1,0 +1,139 @@
+﻿@{
+    ViewData["Title"] = "Bağlantı Ayarları";
+    var bulutErp = ViewBag.BulutErpSettings as VeriBaseLogoEntegre.Models.BulutERPSettings;
+    var veribase = ViewBag.VeribaseSettings as VeriBaseLogoEntegre.Models.VeribaseSettings;
+}
+
+<h2 class="mb-2">Bağlantı Ayarları</h2>
+<p class="text-muted mb-4">Kaydet'e bastığınızda önce format kontrolü, sonra bağlantı testi yapılır; ikisi de geçmezse ayarlar kaydedilmez.</p>
+
+@{
+    string TokenBadge(DateTime? expireDate)
+    {
+        if (expireDate == null) return "<span class=\"badge bg-secondary\">Token Yok</span>";
+        if (expireDate.Value > DateTime.Now) return $"<span class=\"badge bg-success\">Geçerli ({expireDate.Value:HH:mm})</span>";
+        return "<span class=\"badge bg-danger\">Süresi Dolmuş</span>";
+    }
+}
+
+<div class="row g-4">
+    <div class="col-12 col-lg-6">
+        <div class="card h-100">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <strong>Veribase Ayarları</strong>
+                @Html.Raw(TokenBadge(veribase?.TokenExpireDate))
+            </div>
+            <div class="card-body">
+                <form asp-controller="Settings" asp-action="SaveVeribase" method="post" novalidate>
+                    <div class="mb-3">
+                        <label class="form-label">Company Domain</label>
+                        <input type="text" name="CompanyDomain" class="form-control"
+                               placeholder="optisaglik.veribase.com"
+                               pattern="[a-zA-Z0-9\-]+\.veribase\.com"
+                               title="xxx.veribase.com formatında olmalı (örn: optisaglik.veribase.com)"
+                               value="@(veribase?.CompanyDomain)" required />
+                        <small class="text-muted">Örnek: optisaglik.veribase.com</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Kullanıcı Adı (userid)</label>
+                        <input type="text" name="UserId" class="form-control"
+                               value="@(veribase?.UserId)" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Şifre</label>
+                        <input type="password" name="Password" class="form-control"
+                               placeholder="@(veribase != null ? "•••••••• (değiştirmek için doldurun)" : "")"
+                               @(veribase == null ? "required" : null) />
+                        <small class="text-muted">Değiştirmek istemiyorsanız boş bırakabilirsiniz.</small>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 w-sm-auto">Test Et ve Kaydet</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+        <div class="card h-100">
+            <div class="card-header bg-success text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <strong>Logo Bulut ERP Ayarları</strong>
+                @Html.Raw(TokenBadge(bulutErp?.TokenExpireDate))
+            </div>
+            <div class="card-body">
+                <form asp-controller="Settings" asp-action="SaveBulutERP" method="post" novalidate>
+                    <div class="mb-3">
+                        <label class="form-label">Client ID</label>
+                        <input type="password" name="ClientId" class="form-control"
+                               placeholder="@(bulutErp != null ? "•••••••• (değiştirmek için doldurun)" : "")"
+                               @(bulutErp == null ? "required" : null) />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Client Secret</label>
+                        <input type="password" name="ClientSecret" class="form-control"
+                               placeholder="@(bulutErp != null ? "•••••••• (değiştirmek için doldurun)" : "")"
+                               @(bulutErp == null ? "required" : null) />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Kullanıcı Adı</label>
+                        <input type="text" name="Username" class="form-control" value="@(bulutErp?.Username)" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Şifre</label>
+                        <input type="password" name="Password" class="form-control"
+                               placeholder="@(bulutErp != null ? "•••••••• (değiştirmek için doldurun)" : "")"
+                               @(bulutErp == null ? "required" : null) />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Firma No</label>
+                        <input type="text" name="FirmNr" class="form-control"
+                               placeholder="23"
+                               inputmode="numeric" maxlength="3"
+                               pattern="[1-9][0-9]{0,2}"
+                               title="1 ile 999 arasında bir rakam olmalı (0 geçersizdir)"
+                               value="@(bulutErp?.FirmNr)" required />
+                        <small class="text-muted">1 ile 999 arasında (örn: 1, 23, 150) - 0 geçersizdir</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Server URL</label>
+                        <input type="url" name="ServerUrl" class="form-control"
+                               placeholder="https://sunucu.logo.com.tr"
+                               pattern="https://.+"
+                               title="https:// ile başlayan geçerli bir adres olmalı"
+                               value="@(bulutErp?.ServerUrl)" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Machine ID</label>
+                        <input type="text" name="MachineID" class="form-control"
+                               placeholder="ERP-10"
+                               pattern="ERP-[0-9]{1,3}"
+                               title="ERP-10 formatında olmalı (ERP- + rakam)"
+                               value="@(bulutErp?.MachineID)" required />
+                        <small class="text-muted">Örnek: ERP-10, ERP-23</small>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100 w-sm-auto">Test Et ve Kaydet</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            document.querySelectorAll('form[novalidate]').forEach(function (form) {
+                form.addEventListener('submit', function (e) {
+                    if (!form.checkValidity()) {
+                        e.preventDefault();
+                        const invalidField = form.querySelector(':invalid');
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Eksik / Hatalı Alan',
+                            text: invalidField ? (invalidField.title || 'Lütfen tüm alanları doğru formatta doldurun.') : 'Lütfen tüm alanları doğru formatta doldurun.',
+                            confirmButtonColor: '#dc3545'
+                        });
+                        if (invalidField) invalidField.focus();
+                    }
+                });
+            });
+        })();
+    </script>
+}

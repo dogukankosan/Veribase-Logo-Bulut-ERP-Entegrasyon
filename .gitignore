@@ -1,0 +1,27 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+[Pp]ublish/
+*.pdb
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.pubxml.user
+*.rsuser
+
+# Local config (use appsettings.example.json as template)
+appsettings.json
+appsettings.*.json
+!appsettings.example.json
+
+# Database / backups / logs
+*.bak
+*.mdf
+*.ldf
+*.db
+*.db-shm
+*.db-wal
+*.log
+logs/

@@ -1,0 +1,182 @@
+﻿@using VeriBaseLogoEntegre.Models
+@model IEnumerable<LogEntry>
+@{
+    ViewData["Title"] = "Loglar";
+    var logsList = Model.ToList();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h2 class="mb-0">Loglar</h2>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-controller="Home" asp-action="ExportLogs"
+           asp-route-level="@ViewBag.SelectedLevel"
+           asp-route-fromDate="@ViewBag.FromDate"
+           asp-route-toDate="@ViewBag.ToDate"
+           asp-route-search="@ViewBag.Search"
+           class="btn btn-outline-success btn-sm">📊 Excel'e Aktar (.xlsx)</a>
+
+        <form asp-controller="Home" asp-action="DeleteAllLogs" method="post" id="deleteAllForm" class="d-inline m-0">
+            <button type="submit" class="btn btn-outline-danger btn-sm">🗑️ Tüm Logları Sil</button>
+        </form>
+
+        <a asp-controller="Home" asp-action="Logs" class="btn btn-outline-secondary btn-sm">🔄 Filtreleri Temizle</a>
+    </div>
+</div>
+
+<form asp-controller="Home" asp-action="Logs" method="get" class="card mb-4">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-12 col-md-3">
+                <label class="form-label">Seviye</label>
+                <select name="level" class="form-select">
+                    <option value="">Tümü</option>
+                    @foreach (LogSeverity lvl in Enum.GetValues(typeof(LogSeverity)))
+                    {
+                        <option value="@((int)lvl)" selected="@(ViewBag.SelectedLevel != null && (int)ViewBag.SelectedLevel == (int)lvl)">
+                            @lvl
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label">Başlangıç</label>
+                <input type="date" name="fromDate" class="form-control" value="@ViewBag.FromDate" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label">Bitiş</label>
+                <input type="date" name="toDate" class="form-control" value="@ViewBag.ToDate" />
+            </div>
+            <div class="col-12 col-md-3">
+                <label class="form-label">Ara (kaynak / mesaj / hata)</label>
+                <input type="text" name="search" class="form-control" placeholder="örn: BulutERP, token, hata..." value="@ViewBag.Search" />
+            </div>
+            <div class="col-12 col-md-2">
+                <button type="submit" class="btn btn-primary w-100">Filtrele</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+<form asp-controller="Home" asp-action="DeleteSelectedLogs" method="post" id="bulkDeleteForm">
+    <input type="hidden" name="level" value="@ViewBag.SelectedLevel" />
+    <input type="hidden" name="fromDate" value="@ViewBag.FromDate" />
+    <input type="hidden" name="toDate" value="@ViewBag.ToDate" />
+    <input type="hidden" name="search" value="@ViewBag.Search" />
+
+    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+        <p class="text-muted small mb-0">@logsList.Count kayıt gösteriliyor (en fazla 1000).</p>
+        <button type="submit" class="btn btn-danger btn-sm" id="deleteSelectedBtn" disabled>
+            🗑️ Seçilenleri Sil (<span id="selectedCount">0</span>)
+        </button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-sm table-striped table-hover bg-white align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th style="width:36px;"><input type="checkbox" class="form-check-input" id="selectAll" /></th>
+                    <th>Tarih</th>
+                    <th>Seviye</th>
+                    <th>Kaynak</th>
+                    <th>Mesaj</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var log in logsList)
+                {
+                    string rowClass = log.Level switch
+                    {
+                        LogSeverity.Error => "table-danger",
+                        LogSeverity.Warning => "table-warning",
+                        LogSeverity.Success => "table-success",
+                        _ => ""
+                    };
+                    <tr class="@rowClass">
+                        <td><input type="checkbox" class="form-check-input row-check" name="ids" value="@log.Id" /></td>
+                        <td class="text-nowrap">@log.CreatedAt.ToString("dd.MM.yyyy HH:mm:ss")</td>
+                        <td>@log.Level</td>
+                        <td>@log.Source</td>
+                        <td>
+                            @log.Message
+                            @if (!string.IsNullOrWhiteSpace(log.ExceptionDetail))
+                            {
+                                <details class="text-muted small mt-1">
+                                    <summary>Detay</summary>
+                                    <pre class="mb-0">@log.ExceptionDetail</pre>
+                                </details>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</form>
+
+@if (!logsList.Any())
+{
+    <p class="text-muted">Filtreye uyan log kaydı bulunamadı.</p>
+}
+
+@section Scripts {
+    <script>
+        const selectAll = document.getElementById('selectAll');
+        const rowChecks = document.querySelectorAll('.row-check');
+        const deleteSelectedBtn = document.getElementById('deleteSelectedBtn');
+        const selectedCountSpan = document.getElementById('selectedCount');
+
+        function updateSelectedCount() {
+            const checked = document.querySelectorAll('.row-check:checked').length;
+            selectedCountSpan.textContent = checked;
+            deleteSelectedBtn.disabled = checked === 0;
+        }
+
+        if (selectAll) {
+            selectAll.addEventListener('change', function () {
+                rowChecks.forEach(cb => cb.checked = selectAll.checked);
+                updateSelectedCount();
+            });
+        }
+
+        rowChecks.forEach(cb => cb.addEventListener('change', updateSelectedCount));
+
+        const bulkDeleteForm = document.getElementById('bulkDeleteForm');
+        if (bulkDeleteForm) {
+            bulkDeleteForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                const count = document.querySelectorAll('.row-check:checked').length;
+                if (count === 0) return;
+
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Emin misiniz?',
+                    text: `${count} log kaydı kalıcı olarak silinecek.`,
+                    showCancelButton: true,
+                    confirmButtonText: 'Evet, Sil',
+                    cancelButtonText: 'Vazgeç',
+                    confirmButtonColor: '#dc3545'
+                }).then((result) => {
+                    if (result.isConfirmed) bulkDeleteForm.submit();
+                });
+            });
+        }
+
+        const deleteAllForm = document.getElementById('deleteAllForm');
+        if (deleteAllForm) {
+            deleteAllForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                Swal.fire({
+                    icon: 'error',
+                    title: 'TÜM loglar silinecek!',
+                    text: 'Bu işlem geri alınamaz. Devam etmek istiyor musunuz?',
+                    showCancelButton: true,
+                    confirmButtonText: 'Evet, Tümünü Sil',
+                    cancelButtonText: 'Vazgeç',
+                    confirmButtonColor: '#dc3545'
+                }).then((result) => {
+                    if (result.isConfirmed) deleteAllForm.submit();
+                });
+            });
+        }
+    </script>
+}

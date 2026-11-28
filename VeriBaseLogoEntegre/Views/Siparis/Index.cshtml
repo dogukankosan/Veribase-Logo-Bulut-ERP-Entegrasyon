@@ -1,0 +1,152 @@
+﻿@using VeriBaseLogoEntegre.Models
+@model IEnumerable<SiparisAktarim>
+@{
+    ViewData["Title"] = "Siparişler";
+    var siparisList = Model.ToList();
+    var ozet = ((int Bekliyor, int Aktarildi, int Hata))ViewBag.Ozet;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+    <h2 class="mb-0">Sipariş Aktarım Durumu</h2>
+    <a asp-controller="Siparis" asp-action="Export"
+       asp-route-durum="@ViewBag.SelectedDurum"
+       asp-route-fromDate="@ViewBag.FromDate"
+       asp-route-toDate="@ViewBag.ToDate"
+       asp-route-search="@ViewBag.Search"
+       class="btn btn-outline-success btn-sm">📊 Excel'e Aktar (.xlsx)</a>
+</div>
+<p class="text-muted mb-4">Veribase'den çekilen siparişlerin Logo'ya aktarım durumu.</p>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4">
+        <div class="card text-center border-warning h-100">
+            <div class="card-body py-3">
+                <div class="fs-3 fw-bold text-warning">@ozet.Bekliyor</div>
+                <div class="text-muted small">Bekliyor</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4">
+        <div class="card text-center border-success h-100">
+            <div class="card-body py-3">
+                <div class="fs-3 fw-bold text-success">@ozet.Aktarildi</div>
+                <div class="text-muted small">Aktarıldı</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card text-center border-danger h-100">
+            <div class="card-body py-3">
+                <div class="fs-3 fw-bold text-danger">@ozet.Hata</div>
+                <div class="text-muted small">Hata</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form asp-controller="Siparis" asp-action="Index" method="get" class="card mb-4">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-12 col-md-3">
+                <label class="form-label">Durum</label>
+                <select name="durum" class="form-select">
+                    <option value="">Tümü</option>
+                    @foreach (AktarimDurumu d in Enum.GetValues(typeof(AktarimDurumu)))
+                    {
+                        <option value="@((int)d)" selected="@(ViewBag.SelectedDurum != null && (int)ViewBag.SelectedDurum == (int)d)">
+                            @d
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label">Başlangıç</label>
+                <input type="date" name="fromDate" class="form-control" value="@ViewBag.FromDate" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label">Bitiş</label>
+                <input type="date" name="toDate" class="form-control" value="@ViewBag.ToDate" />
+            </div>
+            <div class="col-12 col-md-3">
+                <label class="form-label">Ara (sipariş no / Logo no / hata)</label>
+                <input type="text" name="search" class="form-control" placeholder="örn: 88467837" value="@ViewBag.Search" />
+            </div>
+            <div class="col-12 col-md-2">
+                <button type="submit" class="btn btn-primary w-100">Filtrele</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+<p class="text-muted small">@siparisList.Count kayıt gösteriliyor (en fazla 500).</p>
+
+<div class="table-responsive">
+    <table class="table table-sm table-striped table-hover bg-white align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Veribase Sipariş No</th>
+                <th>Durum</th>
+                <th>Logo Sipariş No</th>
+                <th>Oluşturma</th>
+                <th>Aktarım Tarihi</th>
+                <th>Hata / Not</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var s in siparisList)
+            {
+                string rowClass = s.Durum switch
+                {
+                    AktarimDurumu.Aktarildi => "table-success",
+                    AktarimDurumu.Hata => "table-danger",
+                    _ => "table-warning"
+                };
+                string badgeClass = s.Durum switch
+                {
+                    AktarimDurumu.Aktarildi => "bg-success",
+                    AktarimDurumu.Hata => "bg-danger",
+                    _ => "bg-warning text-dark"
+                };
+                <tr class="@rowClass">
+                    <td class="fw-semibold text-nowrap">@s.VeribaseSiparisNo</td>
+                    <td><span class="badge @badgeClass">@s.Durum</span></td>
+                    <td>@(s.LogoFaturaNo ?? "-")</td>
+                    <td class="text-nowrap small">@s.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                    <td class="text-nowrap small">@(s.AktarimTarihi?.ToString("dd.MM.yyyy HH:mm") ?? "-")</td>
+                    <td class="small" style="min-width:200px;">
+                        @if (!string.IsNullOrWhiteSpace(s.HataMesaji))
+                        {
+                            <details>
+                                <summary class="text-danger">Detay</summary>
+                                <pre class="mb-0" style="white-space:pre-wrap;">@s.HataMesaji</pre>
+                            </details>
+                        }
+                        else
+                        {
+                            <span class="text-muted">-</span>
+                        }
+                    </td>
+                    <td class="text-nowrap">
+                        @if (s.Durum == AktarimDurumu.Hata)
+                        {
+                            <form asp-controller="Siparis" asp-action="ResetToPending" method="post" class="d-inline">
+                                <input type="hidden" name="veribaseSiparisId" value="@s.VeribaseSiparisId" />
+                                <input type="hidden" name="durum" value="@ViewBag.SelectedDurum" />
+                                <input type="hidden" name="fromDate" value="@ViewBag.FromDate" />
+                                <input type="hidden" name="toDate" value="@ViewBag.ToDate" />
+                                <input type="hidden" name="search" value="@ViewBag.Search" />
+                                <button type="submit" class="btn btn-outline-primary btn-sm">🔄 Tekrar Dene</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (!siparisList.Any())
+{
+    <p class="text-muted">Filtreye uyan kayıt bulunamadı.</p>
+}
